@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendario de 31 Días</title>
+  <style>
+    :root {
+      --bg-1: #1f0a14;
+      --bg-2: #4a1228;
+      --card-bg: rgba(255, 245, 248, 0.94);
+      --card-opened: #ffe4ec;
+      --accent: #d81b60;
+      --accent-dark: #9c0d43;
+      --text: #2b0d18;
+      --muted: #7a495b;
+      --border: rgba(216, 27, 96, 0.22);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-2), var(--bg-1) 75%);
+      color: var(--text);
+      padding: 28px 16px 56px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: #fff5f8;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      font-size: clamp(1.7rem, 4vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: #f8c6d8;
+      font-size: 1rem;
+      max-width: 600px;
+      margin: 0 auto 18px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      font-weight: 600;
+      transition: transform 0.16s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+      gap: 14px;
+    }
+
+    .day-card {
+      position: relative;
+      min-height: 118px;
+      border-radius: 18px;
+      padding: 14px 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .day-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.36);
+    }
+
+    .day-card.opened {
+      background: var(--card-opened);
+      border-color: rgba(216, 27, 96, 0.45);
+    }
+
+    .day-number {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+      line-height: 1.1;
+    }
+
+    .day-heart {
+      font-size: 1.05rem;
+      margin: 4px 0;
+    }
+
+    .day-status {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .day-card.opened .day-status {
+      color: var(--accent);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 4, 9, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: #fff9fb;
+      color: var(--text);
+      border-radius: 24px;
+      padding: 26px 22px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      position: relative;
+      animation: popIn 0.22s ease;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .modal-badge {
+      display: inline-block;
+      background: #ffe0ea;
+      color: var(--accent-dark);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .modal h2 {
+      font-size: 1.45rem;
+      margin-bottom: 12px;
+      color: var(--accent-dark);
+    }
+
+    .modal p {
+      font-size: 1.04rem;
+      line-height: 1.55;
+      color: var(--text);
+      margin-bottom: 22px;
+      white-space: pre-line;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+
+    @media (max-width: 480px) {
+      .grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .day-card {
+        min-height: 102px;
+        padding: 10px 8px;
+      }
+
+      .day-number {
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>31 Días Contigo</h1>
+      <p>Toca cada día para descubrir un mensaje especial. Puedes personalizar cada frase dentro del código.</p>
+      <div class="toolbar">
+        <button class="btn-secondary" id="resetBtn" type="button">Reiniciar días abiertos</button>
+      </div>
+    </header>
+
+    <main class="grid" id="calendarGrid" aria-label="Calendario de 31 días"></main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-badge" id="modalDayBadge">Día 1</div>
+      <h2 id="modalTitle">Sorpresa del día</h2>
+      <p id="modalMessage"></p>
+      <button class="btn-primary" id="closeModalBtn" type="button">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    const MENSAJES = {
+      1: { titulo: "Día 1", texto: "Hoy empieza este recorrido de 31 días pensados especialmente para ti." },
+      2: { titulo: "Día 2", texto: "Me encanta la paz y la alegría que me das con solo estar." },
+      3: { titulo: "Día 3", texto: "Gracias por cada momento compartido y por hacer mis días mejores." },
+      4: { titulo: "Día 4", texto: "Si hoy el día pesa un poco, aquí estoy para escucharte y acompañarte." },
+      5: { titulo: "Día 5", texto: "Tu sonrisa sigue siendo uno de mis lugares favoritos." },
+      6: { titulo: "Día 6", texto: "Admiro mucho tu forma de ser y todo lo que logras." },
+      7: { titulo: "Día 7", texto: "Primera semana completa: qué bonito es caminar a tu lado." },
+      8: { titulo: "Día 8", texto: "Hoy te mando un abrazo enorme, de esos que recargan todo." },
+      9: { titulo: "Día 9", texto: "Me gusta pensar en planes sencillos y bonitos para los dos." },
+      10: { titulo: "Día 10", texto: "Eres una de las mejores casualidades o decisiones de mi vida." },
+      11: { titulo: "Día 11", texto: "Que nunca te falten motivos para reír con ganas." },
+      12: { titulo: "Día 12", texto: "Cada detalle contigo suma y se queda guardado." },
+      13: { titulo: "Día 13", texto: "Hoy recuerda lo valiosa y especial que eres." },
+      14: { titulo: "Día 14", texto: "Ya vamos a casi la mitad de este calendario y sigo igual de feliz." },
+      15: { titulo: "Día 15", texto: "Mitad del camino: gracias por ser tú." },
+      16: { titulo: "Día 16", texto: "Me gusta cómo iluminas hasta los ratos más tranquilos." },
+      17: { titulo: "Día 17", texto: "Un pensamiento bonito para ti justo hoy." },
+      18: { titulo: "Día 18", texto: "Contigo siempre quiero sumar, cuidar y compartir." },
+      19: { titulo: "Día 19", texto: "Ojalá hoy te pase algo que te saque una gran sonrisa." },
+      20: { titulo: "Día 20", texto: "Cada día contigo me confirma lo bien que me haces." },
+      21: { titulo: "Día 21", texto: "Tres semanas de este detalle; cada día tiene su propio brillo." },
+      22: { titulo: "Día 22", texto: "Gracias por tu paciencia, tu cariño y tu compañía." },
+      23: { titulo: "Día 23", texto: "Hoy te elijo otra vez, con todo lo que eres." },
+      24: { titulo: "Día 24", texto: "Que tengas un día tranquilo, bonito y lleno de cosas buenas." },
+      25: { titulo: "Día 25", texto: "Ya casi terminamos estos 31 días, pero lo bueno continúa." },
+      26: { titulo: "Día 26", texto: "Me fascina compartir risas, pláticas y silencios contigo." },
+      27: { titulo: "Día 27", texto: "Un recordatorio rápido: te quiero mucho." },
+      28: { titulo: "Día 28", texto: "Cada recuerdo contigo vale oro." },
+      29: { titulo: "Día 29", texto: "Recta final de este calendario, hecho con mucho cariño." },
+      30: { titulo: "Día 30", texto: "Penúltimo día: gracias por estar presente en mi vida." },
+      31: { titulo: "Día 31", texto: "¡Llegamos al día 31! Esto no termina aquí: seguimos escribiendo nuestra historia." }
+    };
+
+    const STORAGE_KEY = "calendario_31_dias_abiertos_v1";
+    const gridEl = document.getElementById("calendarGrid");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalDayBadge = document.getElementById("modalDayBadge");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalMessage = document.getElementById("modalMessage");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function getOpenedDays() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOpenedDays(days) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(days));
+      } catch {
+        // Ignorar si el almacenamiento está restringido
+      }
+    }
+
+    function openDay(day) {
+      const opened = getOpenedDays();
+      if (!opened.includes(day)) {
+        opened.push(day);
+        saveOpenedDays(opened);
+      }
+
+      const data = MENSAJES[day] || {
+        titulo: `Día ${day}`,
+        texto: "Un mensaje especial para ti."
+      };
+
+      modalDayBadge.textContent = `Día ${day} de 31`;
+      modalTitle.textContent = data.titulo;
+      modalMessage.textContent = data.texto;
+      modalBackdrop.classList.add("active");
+      renderCalendar();
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("active");
+    }
+
+    function renderCalendar() {
+      const opened = getOpenedDays();
+      gridEl.innerHTML = "";
+
+      for (let day = 1; day <= 31; day++) {
+        const isOpened = opened.includes(day);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `day-card${isOpened ? " opened" : ""}`;
+        card.setAttribute("aria-label", `Abrir día ${day}${isOpened ? ", ya abierto" : ""}`);
+        card.innerHTML = `
+          <span class="day-number">${day}</span>
+          <span class="day-heart">${isOpened ? "♥" : "♡"}</span>
+          <span class="day-status">${isOpened ? "Abierto" : "Tocar"}</span>
+        `;
+        card.addEventListener("click", () => openDay(day));
+        gridEl.appendChild(card);
+      }
+    }
+
+    closeModalBtn.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) {
+        closeModal();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modalBackdrop.classList.contains("active")) {
+        closeModal();
+      }
+    });
+    resetBtn.addEventListener("click", () => {
+      saveOpenedDays([]);
+      renderCalendar();
+    });
+
+    renderCalendar();
+  </script>
+</body>
+</html>
